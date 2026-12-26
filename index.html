@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Silk Studio · Download</title>
+    <!--
+      The Silk Studio download page (M4 S1-08; Q-651 B). One fixed link. A person types the username and password
+      Wali gave them and gets the newest installer. The page holds no installer, no key and no password: it asks the
+      `releases` function on the Silk Studio server, which checks the password and answers with a link that works
+      for five minutes. Nothing typed here is kept in the browser.
+      SERVER below is the server's public address (it is not a secret).
+    -->
+    <style>
+      :root {
+        --navy: #0e1e3b;
+        --navy-700: #22355c;
+        --beige: #f5e6c6;
+        --canvas: #f5f4f0;
+        --surface: #ffffff;
+        --line: #e3e0d8;
+        --line-strong: #cfcbc1;
+        --text: #141821;
+        --text-2: #4f5560;
+        --text-3: #6b717b;
+        --select: #2563eb;
+        --error: #b42318;
+        --error-soft: #fdecea;
+        --ok: #1e7a47;
+        --ok-soft: #e3f3ea;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        background: var(--canvas);
+        color: var(--text);
+        font:
+          400 15px/1.45 Figtree,
+          'Segoe UI',
+          system-ui,
+          sans-serif;
+        display: flex;
+        flex-direction: column;
+      }
+      header {
+        background: var(--navy);
+        color: var(--beige);
+        padding: 14px 24px;
+        font:
+          700 18px/1 'League Spartan',
+          'Segoe UI',
+          system-ui,
+          sans-serif;
+        letter-spacing: 0.02em;
+      }
+      main {
+        flex: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 48px 16px;
+      }
+      .card {
+        width: 100%;
+        max-width: 400px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 24px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--navy);
+      }
+      p {
+        margin: 0 0 16px;
+        color: var(--text-2);
+      }
+      label {
+        display: block;
+        margin: 12px 0 4px;
+        font-weight: 500;
+        color: var(--text-2);
+        font-size: 13px;
+      }
+      input,
+      select {
+        width: 100%;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid var(--line-strong);
+        border-radius: 6px;
+        font: inherit;
+        color: var(--text);
+        background: var(--surface);
+      }
+      input:focus-visible,
+      select:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--select);
+        outline-offset: 1px;
+      }
+      button {
+        margin-top: 20px;
+        width: 100%;
+        height: 38px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--navy);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--navy-700);
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .note {
+        margin-top: 16px;
+        padding: 10px 12px;
+        border-radius: 6px;
+        font-size: 14px;
+      }
+      .note[hidden] {
+        display: none;
+      }
+      .note.error {
+        background: var(--error-soft);
+        color: var(--error);
+      }
+      .note.ok {
+        background: var(--ok-soft);
+        color: var(--ok);
+      }
+      .small {
+        margin: 16px 0 0;
+        font-size: 13px;
+        color: var(--text-3);
+      }
+    </style>
+  </head>
+  <body>
+    <header>Silk Studio</header>
+    <main>
+      <form class="card" id="form" autocomplete="off">
+        <h1>Download Silk Studio</h1>
+        <p>Sign in with the username and password Wali gave you.</p>
+
+        <label for="username">Username</label>
+        <input id="username" name="username" autocapitalize="none" spellcheck="false" maxlength="32" required />
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" maxlength="72" required />
+
+        <label for="app">App</label>
+        <select id="app" name="app">
+          <option value="studio">Silk Studio (design)</option>
+          <option value="cnc">Silk Studio CNC (workshop)</option>
+        </select>
+
+        <button id="go" type="submit">Download for Windows</button>
+        <div class="note" id="note" role="status" aria-live="polite" hidden></div>
+        <p class="small">
+          Windows 10 or 11. After installing, open the app and sign in with the same username and password.
+        </p>
+      </form>
+    </main>
+    <script>
+      // The server's public address. Not a secret: it is also built into every installed app.
+      const SERVER = 'https://puxiakhhdnubipfvgopp.supabase.co';
+      // Which builds this page hands out, per app (preview until the first production release).
+      const CHANNEL = { studio: 'preview', cnc: 'production' };
+
+      const form = document.getElementById('form');
+      const go = document.getElementById('go');
+      const note = document.getElementById('note');
+
+      function say(kind, text) {
+        note.className = 'note ' + kind;
+        note.textContent = text;
+        note.hidden = false;
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const app = form.app.value;
+        go.disabled = true;
+        note.hidden = true;
+        try {
+          const res = await fetch(SERVER + '/functions/v1/releases/installer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: form.username.value,
+              password: form.password.value,
+              app,
+              channel: CHANNEL[app],
+            }),
+          });
+          let body = {};
+          try {
+            body = await res.json();
+          } catch {
+            /* not JSON: handled below */
+          }
+          if (res.ok && typeof body.url === 'string' && body.url.startsWith(SERVER + '/storage/')) {
+            form.password.value = '';
+            say('ok', 'Your download has started: ' + (body.file || 'the installer') + '. Open it when it finishes.');
+            window.location.assign(body.url);
+          } else {
+            say('error', typeof body.error === 'string' ? body.error : 'The download could not be started. Try again.');
+          }
+        } catch {
+          say('error', 'The server could not be reached. Check the internet and try again.');
+        } finally {
+          go.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
